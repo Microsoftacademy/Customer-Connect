@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Connect - Direct Message</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Segoe+UI:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #25D366;
+            --dark-color: #075E54;
+            --bg-color: #f0f2f5;
+            --card-bg: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0; padding: 40px 20px;
+            display: flex; justify-content: center;
+        }
+
+        .dashboard {
+            width: 100%; max-width: 700px;
+            background: var(--card-bg);
+            padding: 30px; border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 25px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 15px;
+        }
+        .header h2 {
+            color: #075E54;
+            margin: 0;
+            font-size: 26px;
+        }
+        .header p {
+            color: #666;
+            font-size: 15px;
+            margin: 5px 0 0 0;
+        }
+
+        .input-section { display: grid; gap: 15px; margin-bottom: 25px; }
+        
+        textarea, input {
+            width: 100%; padding: 14px; border: 2px solid #ddd;
+            border-radius: 8px; font-size: 16px; outline: none; box-sizing: border-box;
+            font-family: inherit;
+        }
+        textarea { height: 100px; resize: none; }
+        input:focus, textarea:focus { border-color: var(--primary-color); }
+
+        .send-btn {
+            background: var(--primary-color); color: white; border: none;
+            padding: 15px; border-radius: 8px; font-size: 18px;
+            font-weight: bold; cursor: pointer; transition: 0.3s;
+        }
+        .send-btn:hover { background: var(--dark-color); }
+
+        .filter-area {
+            background: #f9f9f9; padding: 15px; border-radius: 8px;
+            margin-bottom: 20px; border: 1px solid #eee;
+        }
+        .filter-grid { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; }
+        .filter-grid label { font-size: 12px; font-weight: bold; color: #666; display: block; margin-bottom: 5px;}
+
+        .history-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .btn-small { padding: 8px 15px; border-radius: 5px; cursor: pointer; border: none; font-size: 13px; font-weight: 600; }
+        .clear-btn { background: #eee; color: #333; }
+
+        .table-container { 
+            max-height: 400px; overflow-y: auto; 
+            border: 1px solid #eee; border-radius: 8px; background: white;
+        }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th { background: #f4f4f4; padding: 12px; text-align: left; position: sticky; top: 0; }
+        td { padding: 12px; border-bottom: 1px solid #eee; vertical-align: top; }
+        
+        .status-sent { color: #25D366; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="dashboard">
+    <div class="header">
+        <h2>Customer Connect</h2>
+        <p>Direct Message Without Saving Number</p>
+    </div>
+
+    <div class="input-section">
+        <textarea id="custMsg" placeholder="Type your message here..."></textarea>
+        <input type="text" id="custNumber" placeholder="Phone Number (e.g. 03001234567)" onkeypress="checkEnter(event)">
+        <button class="send-btn" onclick="sendMessage()">Send Message 🚀</button>
+    </div>
+
+    <div class="filter-area">
+        <div class="filter-grid">
+            <div>
+                <label>From Date</label>
+                <input type="date" id="fromDate">
+            </div>
+            <div>
+                <label>To Date</label>
+                <input type="date" id="toDate">
+            </div>
+            <button class="btn-small" onclick="displayHistory()" style="background: #004dcf; color:white; padding: 13px 20px;">Filter Logs</button>
+        </div>
+    </div>
+
+    <div class="history-section">
+        <div class="history-header">
+            <h3>Message Logs</h3>
+            <button class="btn-small clear-btn" onclick="clearHistory()">Clear All</button>
+        </div>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th width="20%">Time</th>
+                        <th width="20%">Number</th>
+                        <th width="40%">Message</th>
+                        <th width="20%">Status</th>
+                    </tr>
+                </thead>
+                <tbody id="historyBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    window.onload = () => {
+        let today = new Date().toISOString().split('T')[0];
+        document.getElementById('fromDate').value = today;
+        document.getElementById('toDate').value = today;
+        displayHistory();
+    };
+
+    function checkEnter(e) { if (e.key === 'Enter') sendMessage(); }
+
+    function sendMessage() {
+        let msgInput = document.getElementById('custMsg');
+        let numInput = document.getElementById('custNumber');
+        let userMsg = msgInput.value.trim();
+        let rawNum = numInput.value.trim();
+
+        if (!rawNum || !userMsg) { 
+            alert("Bahi, Number aur Message dono likhain!"); 
+            return; 
+        }
+
+        let cleanNum = rawNum.replace(/\D/g, '');
+        if (cleanNum.startsWith('0')) cleanNum = '92' + cleanNum.substring(1);
+        else if (cleanNum.startsWith('3')) cleanNum = '92' + cleanNum;
+
+        let waUrl = `https://web.whatsapp.com/send?phone=${cleanNum}&text=${encodeURIComponent(userMsg)}`;
+        
+        // Open WhatsApp Web
+        window.open(waUrl, '_blank');
+        
+        // Directly Save as Sent
+        saveToHistory(userMsg, rawNum, "Sent ✅");
+
+        numInput.value = ""; msgInput.value = ""; msgInput.focus();
+    }
+
+    function saveToHistory(message, number, status) {
+        let history = JSON.parse(localStorage.getItem('studioLogs')) || [];
+        let now = new Date();
+        history.unshift({
+            message: message,
+            number: number,
+            status: status,
+            time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            date: now.toISOString().split('T')[0],
+            displayDate: now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })
+        });
+        localStorage.setItem('studioLogs', JSON.stringify(history));
+        displayHistory();
+    }
+
+    function displayHistory() {
+        let history = JSON.parse(localStorage.getItem('studioLogs')) || [];
+        let from = document.getElementById('fromDate').value;
+        let to = document.getElementById('toDate').value;
+        let tbody = document.getElementById('historyBody');
+        tbody.innerHTML = "";
+
+        let filtered = history.filter(item => item.date >= from && item.date <= to);
+        if(filtered.length === 0) {
+            tbody.innerHTML = "<tr><td colspan='4' style='text-align:center; padding:20px; color:#999;'>No records found.</td></tr>";
+            return;
+        }
+
+        filtered.forEach(item => {
+            tbody.innerHTML += `<tr>
+                <td style="font-size:12px;">${item.displayDate}<br>${item.time}</td>
+                <td style="font-weight:600;">${item.number}</td>
+                <td style="color:#666; font-style:italic;">${item.message}</td>
+                <td class="status-sent">${item.status}</td>
+            </tr>`;
+        });
+    }
+
+    function clearHistory() {
+        if(confirm("Sari history delete kar dain?")) {
+            localStorage.removeItem('studioLogs');
+            displayHistory();
+        }
+    }
+</script>
+
+</body>
+</html>
